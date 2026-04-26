@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  swaggerlens:
+    build: .
+    container_name: swaggerlens-app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./sample_logs:/app/sample_logs
+      - ./frontend:/app/frontend
+      - ./backend:/app/backend
+      - ./ai_agent:/app/ai_agent
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - OPENMETADATA_JWT_TOKEN=${OPENMETADATA_JWT_TOKEN}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - OPENMETADATA_HOST=${OPENMETADATA_HOST:-http://localhost:8585}
+      - ELASTICSEARCH_HOST=${ELASTICSEARCH_HOST:-http://localhost:9200}
+      - ELASTICSEARCH_INDEX=${ELASTICSEARCH_INDEX:-api-logs-*}
+    restart: unless-stopped

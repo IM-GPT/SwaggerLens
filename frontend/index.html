@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwaggerLens — AI-Powered API Documentation Generator</title>
+    <meta name="description" content="Generate Swagger/OpenAPI documentation from application logs using AI and publish to OpenMetadata">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- ── Header ──────────────────────────────────────────────────── -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <svg class="logo-icon" viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="18" stroke="url(#grad1)" stroke-width="2.5" fill="none"/>
+                    <path d="M12 20 L18 14 L24 20 L18 26Z" fill="url(#grad1)" opacity="0.8"/>
+                    <path d="M16 20 L22 14 L28 20 L22 26Z" fill="url(#grad2)" opacity="0.6"/>
+                    <defs>
+                        <linearGradient id="grad1" x1="0" y1="0" x2="40" y2="40">
+                            <stop offset="0%" stop-color="#6366f1"/>
+                            <stop offset="100%" stop-color="#a855f7"/>
+                        </linearGradient>
+                        <linearGradient id="grad2" x1="0" y1="0" x2="40" y2="40">
+                            <stop offset="0%" stop-color="#06b6d4"/>
+                            <stop offset="100%" stop-color="#3b82f6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <h1 class="logo-text">SwaggerLens</h1>
+            </div>
+            <span class="header-subtitle">AI-Powered API Documentation Generator</span>
+        </div>
+        <div class="header-right">
+            <div class="status-indicators">
+                <div class="status-dot" id="esStatus" title="Elasticsearch">
+                    <span class="dot"></span>
+                    <span class="label">ES</span>
+                </div>
+                <div class="status-dot" id="omStatus" title="OpenMetadata">
+                    <span class="dot"></span>
+                    <span class="label">OM</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Main Content ────────────────────────────────────────────── -->
+    <main class="main">
+        <!-- Step indicators -->
+        <div class="pipeline-steps">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-label">Log Source</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-label">Endpoints</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-label">Generate</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-step="4">
+                <div class="step-number">4</div>
+                <div class="step-label">Swagger</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-step="5">
+                <div class="step-number">5</div>
+                <div class="step-label">OpenMetadata</div>
+            </div>
+        </div>
+
+        <!-- ── Panel 1: Log Source ─────────────────────────────────── -->
+        <section class="panel" id="panel1">
+            <div class="panel-header">
+                <h2><span class="panel-icon">📄</span> Log Source</h2>
+                <p class="panel-desc">Upload log files, paste log text, or fetch from Elasticsearch</p>
+            </div>
+            <div class="panel-body">
+                <div class="source-tabs">
+                    <button class="tab-btn active" data-tab="upload">📁 Upload File</button>
+                    <button class="tab-btn" data-tab="paste">📝 Paste Text</button>
+                    <button class="tab-btn" data-tab="elasticsearch">🔍 Elasticsearch</button>
+                    <button class="tab-btn" data-tab="samples">📦 Samples</button>
+                </div>
+
+                <!-- Upload tab -->
+                <div class="tab-content active" id="tab-upload">
+                    <div class="dropzone" id="dropzone">
+                        <div class="dropzone-icon">📤</div>
+                        <p class="dropzone-text">Drag & drop your log file here</p>
+                        <p class="dropzone-hint">or click to browse · Supported: .log, .txt, .json</p>
+                        <input type="file" id="fileInput" accept=".log,.txt,.json,.csv" hidden>
+                    </div>
+                    <div class="file-info" id="fileInfo" style="display:none;">
+                        <span class="file-name" id="fileName"></span>
+                        <span class="file-size" id="fileSize"></span>
+                        <button class="btn-icon" id="clearFile" title="Remove">✕</button>
+                    </div>
+                </div>
+
+                <!-- Paste tab -->
+                <div class="tab-content" id="tab-paste">
+                    <textarea id="logTextArea" class="log-textarea" placeholder="Paste your application logs here...&#10;&#10;Supported formats: Nginx, Apache, Spring Boot, Express, JSON structured logs"></textarea>
+                </div>
+
+                <!-- Elasticsearch tab -->
+                <div class="tab-content" id="tab-elasticsearch">
+                    <div class="es-form">
+                        <div class="form-row">
+                            <label>Index Pattern</label>
+                            <div class="input-group">
+                                <input type="text" id="esIndex" value="api-logs-*" placeholder="e.g. api-logs-*">
+                                <button class="btn btn-secondary" id="esRefreshIndices">Refresh</button>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label>Available Indices</label>
+                            <div class="es-indices" id="esIndicesList">
+                                <p class="hint">Click refresh to load indices</p>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label>Max Documents</label>
+                            <input type="number" id="esSize" value="500" min="10" max="5000">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Samples tab -->
+                <div class="tab-content" id="tab-samples">
+                    <div class="samples-list" id="samplesList">
+                        <p class="hint">Loading samples...</p>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg" id="parseBtn" style="margin-top: 1rem;">
+                    <span class="btn-icon-left">🔍</span>
+                    Parse & Discover Endpoints
+                </button>
+            </div>
+        </section>
+
+        <!-- ── Panel 2: Discovered Endpoints ───────────────────────── -->
+        <section class="panel" id="panel2" style="display:none;">
+            <div class="panel-header">
+                <h2><span class="panel-icon">🌐</span> Discovered Endpoints</h2>
+                <div class="panel-stats">
+                    <span class="stat"><strong id="statTotal">0</strong> lines parsed</span>
+                    <span class="stat"><strong id="statEndpoints">0</strong> endpoints</span>
+                    <span class="stat">Format: <strong id="statFormat">-</strong></span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="endpoints-table-wrap">
+                    <table class="endpoints-table" id="endpointsTable">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Hits</th>
+                                <th>Status Codes</th>
+                                <th>Avg Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="endpointsBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="gen-config">
+                    <div class="form-row-inline">
+                        <div class="form-field">
+                            <label>Service Name</label>
+                            <input type="text" id="serviceName" value="my-api" placeholder="e.g. ecommerce-api">
+                        </div>
+                        <div class="form-field">
+                            <label>Description</label>
+                            <input type="text" id="serviceDesc" value="Auto-generated API documentation" placeholder="Brief description">
+                        </div>
+                        <div class="form-field">
+                            <label>Base URL</label>
+                            <input type="text" id="baseUrl" value="http://localhost:8080" placeholder="https://api.example.com">
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg" id="generateBtn">
+                    <span class="btn-icon-left">✨</span>
+                    Generate Swagger with AI
+                </button>
+            </div>
+        </section>
+
+        <!-- ── Panel 3: AI Generation ──────────────────────────────── -->
+        <section class="panel" id="panel3" style="display:none;">
+            <div class="panel-header">
+                <h2><span class="panel-icon">🤖</span> AI Swagger Generation</h2>
+                <div class="gen-status" id="genStatus">
+                    <span class="gen-spinner"></span>
+                    <span id="genStatusText">Generating with Gemini...</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="gen-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+                <div class="gen-output">
+                    <pre class="yaml-output" id="yamlOutput"></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Panel 4: Swagger Preview ────────────────────────────── -->
+        <section class="panel" id="panel4" style="display:none;">
+            <div class="panel-header">
+                <h2><span class="panel-icon">📋</span> Swagger Preview</h2>
+                <div class="panel-actions">
+                    <span class="validation-badge" id="validBadge">
+                        <span class="badge-dot"></span>
+                        <span id="validText">Validating...</span>
+                    </span>
+                    <button class="btn btn-secondary btn-sm" id="downloadYaml">⬇ YAML</button>
+                    <button class="btn btn-secondary btn-sm" id="downloadJson">⬇ JSON</button>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="swagger-tabs">
+                    <button class="stab-btn active" data-stab="swagger-ui">Swagger UI</button>
+                    <button class="stab-btn" data-stab="yaml-view">YAML Source</button>
+                </div>
+                <div class="swagger-content">
+                    <div class="stab-content active" id="stab-swagger-ui">
+                        <div id="swaggerUIContainer"></div>
+                    </div>
+                    <div class="stab-content" id="stab-yaml-view">
+                        <pre class="yaml-source" id="yamlSource"></pre>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg" id="pushToOM">
+                    <span class="btn-icon-left">🚀</span>
+                    Push to OpenMetadata
+                </button>
+            </div>
+        </section>
+
+        <!-- ── Panel 5: OpenMetadata ───────────────────────────────── -->
+        <section class="panel" id="panel5" style="display:none;">
+            <div class="panel-header">
+                <h2><span class="panel-icon">🏛️</span> OpenMetadata Integration</h2>
+            </div>
+            <div class="panel-body">
+                <div class="om-status-card" id="omStatusCard">
+                    <div class="om-status-icon">⏳</div>
+                    <div class="om-status-text">
+                        <h3 id="omPushTitle">Pushing to OpenMetadata...</h3>
+                        <p id="omPushDesc">Creating API Service, Collections, and Endpoints</p>
+                    </div>
+                </div>
+                <div class="om-results" id="omResults" style="display:none;">
+                    <div class="om-result-grid">
+                        <div class="om-result-item">
+                            <span class="om-result-value" id="omServiceName">-</span>
+                            <span class="om-result-label">Service</span>
+                        </div>
+                        <div class="om-result-item">
+                            <span class="om-result-value" id="omCollections">0</span>
+                            <span class="om-result-label">Collections</span>
+                        </div>
+                        <div class="om-result-item">
+                            <span class="om-result-value" id="omEndpoints">0</span>
+                            <span class="om-result-label">Endpoints</span>
+                        </div>
+                    </div>
+                    <div class="om-errors" id="omErrors" style="display:none;">
+                        <h4>⚠️ Warnings</h4>
+                        <ul id="omErrorList"></ul>
+                    </div>
+                    <a class="btn btn-primary btn-lg" id="openOMLink" href="http://localhost:8585" target="_blank">
+                        🏛️ Open in OpenMetadata
+                    </a>
+                </div>
+            </div>
+        </section>
+    <!-- ── Panel 6: Spec Library ───────────────────────────────── -->
+        <section class="panel" id="panel6" style="margin-top: 2rem;">
+            <div class="panel-header">
+                <h2><span class="panel-icon">📚</span> Generated Spec Library</h2>
+                <div class="panel-actions">
+                    <button class="btn btn-secondary btn-sm" id="refreshSpecsBtn">🔄 Refresh</button>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div id="specsList" style="display: grid; gap: 1rem;">
+                    <p class="hint">Loading generated specifications...</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ── Footer ──────────────────────────────────────────────────── -->
+    <footer class="footer">
+        <p>SwaggerLens v1.0 — Built for <strong>WeMakeDevs × OpenMetadata Hackathon</strong> · Powered by Gemini AI</p>
+    </footer>
+
+    <!-- Swagger UI CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
+    <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
